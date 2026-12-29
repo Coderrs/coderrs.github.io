@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 190" role="img" aria-labelledby="markTitle">
+  <title id="markTitle">AVC5 ribbon mark</title>
+  <defs>
+    <linearGradient id="ribbon" x1="28" y1="176" x2="112" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#123A6B"/>
+      <stop offset="0.35" stop-color="#0C6E86"/>
+      <stop offset="0.7" stop-color="#0F8B8D"/>
+      <stop offset="1" stop-color="#1BB3A8"/>
+    </linearGradient>
+    <radialGradient id="gold" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#F3D57E"/>
+      <stop offset="0.55" stop-color="#D4A72C"/>
+      <stop offset="1" stop-color="#B8861A"/>
+    </radialGradient>
+  </defs>
+  <path d="M34 168
+           C 22 154, 28 136, 52 128
+           C 86 116, 108 108, 96 86
+           C 84 64, 42 70, 40 48
+           C 38 28, 70 22, 96 28
+           C 108 31, 114 26, 116 20"
+        fill="none"
+        stroke="url(#ribbon)"
+        stroke-width="22"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
+  <circle cx="118" cy="18" r="12" fill="url(#gold)"/>
+</svg>
