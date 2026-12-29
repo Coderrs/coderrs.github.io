@@ -36,11 +36,28 @@
     return { x: dx / len, y: dy / len };
   }
 
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function ribbonColor(t, alpha) {
+    if (t > 0.9) {
+      const g = (t - 0.9) / 0.1;
+      return "rgba(" + Math.round(lerp(46, 240, g)) + "," + Math.round(lerp(196, 210, g)) + "," + Math.round(lerp(182, 122, g)) + "," + alpha + ")";
+    }
+    if (t > 0.45) {
+      const g = (t - 0.45) / 0.45;
+      return "rgba(" + Math.round(lerp(58, 46, g)) + "," + Math.round(lerp(150, 196, g)) + "," + Math.round(lerp(220, 182, g)) + "," + alpha + ")";
+    }
+    const g = t / 0.45;
+    return "rgba(" + Math.round(lerp(36, 58, g)) + "," + Math.round(lerp(92, 150, g)) + "," + Math.round(lerp(168, 220, g)) + "," + alpha + ")";
+  }
+
   function setup(canvas) {
     const ctx = canvas.getContext("2d", { alpha: true });
     const mode = canvas.getAttribute("data-ribbon");
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let w = 0, h = 0, particles = [], nodes = [], start = performance.now();
+    let w = 0, h = 0, particles = [], nodes = [], start = performance.now(), running = true;
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -50,46 +67,56 @@
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       build();
+      if (reduce) draw(performance.now());
     }
 
     function mapPoint(pt) {
-      const padX = mode === "hero" ? 0.08 : 0.18;
-      const padY = mode === "hero" ? 0.06 : 0.08;
+      const padX = mode === "hero" ? 0.04 : 0.16;
+      const padY = mode === "hero" ? 0.04 : 0.08;
       const sx = (w * (1 - padX * 2)) / 140;
       const sy = (h * (1 - padY * 2)) / 190;
-      const s = Math.min(sx, sy) * (mode === "cinematic" ? 0.92 : mode === "banner" ? 0.72 : mode === "pillars" ? 0.72 : 1);
-      const ox = (w - 140 * s) / 2 + (mode === "hero" ? w * 0.02 : 0);
+      const scaleBoost = mode === "hero" ? 1.12 : mode === "cinematic" ? 0.92 : mode === "banner" ? 0.72 : 0.9;
+      const s = Math.min(sx, sy) * scaleBoost;
+      const ox = (w - 140 * s) / 2 + (mode === "hero" ? w * 0.01 : 0);
       let oy = (h - 190 * s) / 2;
       if (mode === "cinematic") oy = h * 0.04;
-      if (mode === "pillars") oy = h * 0.02;
+      if (mode === "pillars") oy = Math.max(4, (h - 190 * s) * 0.15);
       if (mode === "banner") oy = -10;
       return { x: ox + pt.x * s, y: oy + pt.y * s, s: s };
     }
 
     function build() {
-      const count = mode === "hero" ? (w < 500 ? 900 : 1600) : (w < 700 ? 1100 : 1900);
+      const mobile = w < 700;
+      const count = mode === "hero"
+        ? (mobile ? 2400 : 4200)
+        : mode === "pillars"
+          ? (mobile ? 1800 : 3000)
+          : (mobile ? 2000 : 3400);
       particles = [];
+      const strands = mode === "hero" ? 9 : 7;
       for (let i = 0; i < count; i++) {
-        const t = i / count;
+        const t = (i / count + Math.random() * 0.004) % 1;
         const n = tangent(t);
-        const spread = (Math.random() - 0.5) * (mode === "pillars" ? 14 : 22);
+        const strand = (i % strands) - (strands - 1) / 2;
+        const jitter = (Math.random() - 0.5) * 4.4;
+        const spread = strand * (mode === "hero" ? 4.1 : 3.2) + jitter;
         particles.push({
-          t: t,
+          t: Math.min(0.999, t + Math.random() * 0.01),
           ox: -n.y * spread,
           oy: n.x * spread,
-          r: Math.random() * 1.8 + 0.9,
+          r: Math.random() * 0.85 + 0.4,
           tw: Math.random() * Math.PI * 2,
-          gold: t > 0.9
+          glow: Math.random() > 0.55
         });
       }
       nodes = [];
       if (mode === "cinematic" || mode === "banner" || mode === "pillars") {
-        const nCount = w < 700 ? 28 : 48;
+        const nCount = mobile ? 26 : 46;
         for (let i = 0; i < nCount; i++) {
           nodes.push({
             x: Math.random() * w,
             y: Math.random() * h,
-            r: Math.random() * 1.4 + 0.6
+            r: Math.random() * 1.2 + 0.5
           });
         }
       }
@@ -118,6 +145,7 @@
     }
 
     function draw(now) {
+      if (!running) return;
       const elapsed = (now - start) / 1000;
       const progress = reduce ? 1 : Math.min(1, elapsed / 2.4);
       ctx.clearRect(0, 0, w, h);
@@ -125,54 +153,58 @@
 
       const headT = progress;
       ctx.save();
-      ctx.lineWidth = mode === "hero" ? 10 : 14;
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineWidth = mode === "hero" ? 22 : 16;
       ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(15, 139, 141, 0.18)";
       ctx.beginPath();
-      for (let i = 0; i <= 80; i++) {
-        const t = (i / 80) * headT;
+      for (let i = 0; i <= 90; i++) {
+        const t = (i / 90) * headT;
         const mapped = mapPoint(pointOnRibbon(t));
         if (i === 0) ctx.moveTo(mapped.x, mapped.y);
         else ctx.lineTo(mapped.x, mapped.y);
       }
       ctx.stroke();
-      ctx.restore();
+
       particles.forEach(function (p) {
         if (p.t > headT) return;
         const src = pointOnRibbon(p.t);
         const mapped = mapPoint(src);
-        let x = mapped.x + p.ox;
-        let y = mapped.y + p.oy;
-        if (mode === "pillars" && p.t < 0.22) {
-          const fan = (0.22 - p.t) / 0.22;
-          const lane = Math.floor(p.t * 40) % 5;
-          x += (lane - 2) * fan * w * 0.08;
-          y += fan * h * 0.18;
+        const x = mapped.x + p.ox;
+        const y = mapped.y + p.oy;
+        let fade = 1;
+        if (mode === "pillars") {
+          const edge = h * 0.82;
+          if (y > edge) fade = Math.max(0, 1 - (y - edge) / (h * 0.18));
         }
-        const pulse = reduce ? 0.85 : 0.65 + 0.35 * Math.sin(elapsed * 2 + p.tw);
-        const color = p.gold
-          ? "rgba(212, 167, 44," + pulse + ")"
-          : p.t > 0.55
-            ? "rgba(46, 196, 182," + pulse + ")"
-            : "rgba(70, 150, 210," + pulse + ")";
-        ctx.fillStyle = color;
+        if (fade <= 0.02) return;
+        const pulse = reduce ? 0.9 : 0.7 + 0.3 * Math.sin(elapsed * 2.2 + p.tw);
+        const alpha = pulse * fade;
+        if (p.glow) {
+          ctx.fillStyle = ribbonColor(p.t, alpha * 0.22);
+          ctx.beginPath();
+          ctx.arc(x, y, p.r * 4.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = ribbonColor(p.t, alpha);
         ctx.beginPath();
         ctx.arc(x, y, p.r, 0, Math.PI * 2);
         ctx.fill();
       });
+      ctx.restore();
 
       const head = mapPoint(pointOnRibbon(headT));
-      const glow = ctx.createRadialGradient(head.x, head.y, 2, head.x, head.y, 28);
-      glow.addColorStop(0, "rgba(255, 220, 120, 0.95)");
-      glow.addColorStop(0.35, "rgba(212, 167, 44, 0.55)");
+      const glow = ctx.createRadialGradient(head.x, head.y, 1, head.x, head.y, mode === "hero" ? 36 : 28);
+      glow.addColorStop(0, "rgba(255, 232, 150, 0.98)");
+      glow.addColorStop(0.28, "rgba(212, 167, 44, 0.62)");
       glow.addColorStop(1, "rgba(212, 167, 44, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(head.x, head.y, 28, 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, mode === "hero" ? 36 : 28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#F0D27A";
+      ctx.fillStyle = "#F6DC86";
       ctx.beginPath();
-      ctx.arc(head.x, head.y, 7, 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, mode === "hero" ? 8 : 7, 0, Math.PI * 2);
       ctx.fill();
 
       if (!reduce) requestAnimationFrame(draw);
@@ -180,7 +212,12 @@
 
     resize();
     window.addEventListener("resize", resize);
-    requestAnimationFrame(draw);
+    if (!reduce) requestAnimationFrame(draw);
+
+    document.addEventListener("visibilitychange", function () {
+      running = !document.hidden;
+      if (running && !reduce) requestAnimationFrame(draw);
+    });
   }
 
   canvases.forEach(setup);
