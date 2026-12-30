@@ -135,16 +135,23 @@
     }
 
     function ribbonWidth() {
-      if (mode === "hero") return w < 700 ? 46 : 72;
-      if (mode === "cinematic") return w < 700 ? 54 : 88;
-      if (mode === "pillars") return w < 700 ? 34 : 52;
-      return 46;
+      if (mode === "hero") return w < 700 ? 54 : 74;
+      if (mode === "cinematic") return w < 700 ? 52 : 78;
+      if (mode === "pillars") return w < 700 ? 36 : 56;
+      return 48;
     }
 
     function taper(t) {
-      if (mode !== "hero") return 0.72 + 0.28 * t;
-      if (t < 0.22) return 0.18 + (t / 0.22) * 0.62;
-      return 0.8 + 0.2 * t;
+      if (mode === "hero") {
+        if (t < 0.1) return 0.42 + t * 6.2;
+        return 1.18 - t * 0.28;
+      }
+      return 0.86 + 0.14 * t;
+    }
+
+    function hash(n) {
+      const x = Math.sin(n * 127.1) * 43758.5453;
+      return x - Math.floor(x);
     }
 
     function rebuildLUT() {
@@ -235,7 +242,7 @@
           pts: pts,
           target: target,
           gold: idx === 1 || idx === 3,
-          width: mobile ? 16 : 26
+          width: mobile ? 26 : 44
         });
       });
     }
@@ -319,133 +326,144 @@
             ctx.stroke();
           }
         }
-        const tw = reduce ? 0.8 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + a.tw));
-        ctx.fillStyle = rgba(190, 230, 255, 0.72 * tw);
+        const tw = reduce ? 0.9 : 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + a.tw));
+        ctx.fillStyle = rgba(120, 200, 240, 0.16 * tw);
         ctx.beginPath();
-        ctx.arc(ax, ay, a.r, 0, Math.PI * 2);
+        ctx.arc(ax, ay, a.r * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(214, 236, 255, 0.92 * tw);
+        ctx.beginPath();
+        ctx.arc(ax, ay, a.r * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     }
 
-    function strokeChunks(offset, lineWidth, alpha, colorAt, glow) {
-      const chunks = 8;
+    function drawSubtleGlow(width) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
+      ctx.lineCap = "butt";
       ctx.lineJoin = "round";
-      if (glow) {
-        ctx.shadowBlur = glow;
-        ctx.shadowColor = "rgba(46, 196, 182, 0.35)";
+      ctx.strokeStyle = mode === "cinematic" ? "rgba(46, 196, 182, 0.045)" : "rgba(32, 140, 170, 0.04)";
+      ctx.lineWidth = width * 0.72;
+      ctx.beginPath();
+      for (let i = 0; i < lut.length; i++) {
+        const t = i / (lut.length - 1);
+        if (t < 0.05) continue;
+        if (i === 0 || t < 0.06) ctx.moveTo(lut[i].x, lut[i].y);
+        else ctx.lineTo(lut[i].x, lut[i].y);
       }
-      for (let c = 0; c < chunks; c++) {
-        const i0 = Math.floor((c / chunks) * (lut.length - 1));
-        const i1 = Math.floor(((c + 1) / chunks) * (lut.length - 1));
-        const tMid = (c + 0.5) / chunks;
-        const fade = mode === "hero" && tMid < 0.18 ? 0.25 + tMid * 3 : 1;
-        const rgb = colorAt(tMid);
-        ctx.strokeStyle = rgba(rgb[0], rgb[1], rgb[2], alpha * fade);
-        ctx.lineWidth = lineWidth * taper(tMid);
-        ctx.beginPath();
-        for (let i = i0; i <= i1; i++) {
-          const p = lut[i];
-          const x = p.x + p.nx * offset * taper(i / (lut.length - 1));
-          const y = p.y + p.ny * offset * taper(i / (lut.length - 1));
-          if (i === i0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
+      ctx.stroke();
+      if (mode === "cinematic") {
+        ctx.strokeStyle = "rgba(90, 220, 214, 0.05)";
+        ctx.lineWidth = width * 0.28;
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    function drawVolumetric(width) {
-      strokeChunks(0, width * 1.45, 0.05, function (t) { return ribbonRGB(t); }, 18);
-      strokeChunks(0, width * 0.88, 0.08, function (t) { return ribbonRGB(Math.min(1, t + 0.08)); }, 10);
-      strokeChunks(0, width * 0.36, 0.12, function () { return [70, 210, 206]; }, 6);
-    }
-
-    function drawFilaments(elapsed, width) {
-      const strands = mode === "cinematic" ? 34 : mode === "hero" ? 30 : 22;
+    function drawDotRibbon(elapsed, width, mask) {
+      const mobile = w < 700;
+      const strands = mode === "cinematic" ? (mobile ? 28 : 44) : mode === "hero" ? (mobile ? 26 : 40) : (mobile ? 18 : 30);
+      const steps = mode === "hero" ? (mobile ? 220 : 340) : (mobile ? 190 : 300);
+      const flow = reduce ? 0 : elapsed * 0.035;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = "source-over";
       for (let s = 0; s < strands; s++) {
         const strand = (s / (strands - 1) - 0.5) * 2;
-        const chunks = 6;
-        for (let c = 0; c < chunks; c++) {
-          const i0 = Math.floor((c / chunks) * (lut.length - 1));
-          const i1 = Math.floor(((c + 1) / chunks) * (lut.length - 1));
-          const tMid = (c + 0.5) / chunks;
-          const fade = mode === "hero" && tMid < 0.2 ? 0.2 + tMid * 3.2 : 1;
-          const rgb = ribbonRGB(tMid);
-          const flow = reduce ? 0 : 0.04 * Math.sin(elapsed * 1.4 + s * 0.4 + tMid * 8);
-          ctx.strokeStyle = rgba(rgb[0], rgb[1], rgb[2], (0.34 + (1 - Math.abs(strand)) * 0.16) * fade);
-          ctx.lineWidth = 0.95;
-          ctx.beginPath();
-          for (let i = i0; i <= i1; i++) {
-            const p = lut[i];
-            const tt = i / (lut.length - 1);
-            const wobble = reduce ? 0 : Math.sin(elapsed * 1.3 + i * 0.05 + s) * 0.45;
-            const x = p.x + p.nx * (strand * width * 0.46 * taper(tt) + wobble + flow);
-            const y = p.y + p.ny * (strand * width * 0.46 * taper(tt) + wobble);
-            if (i === i0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+        const edge = Math.abs(strand);
+        for (let i = 0; i < steps; i++) {
+          const seed = s * 97 + i * 13;
+          let t = (i / steps + flow + hash(seed) * 0.01) % 1;
+          if (mode === "hero" && t < 0.07 && hash(seed + 3) > t / 0.07) continue;
+          const pt = pathPoint(t);
+          const scatter = mode === "hero" && t < 0.16 ? (0.16 - t) * 18 : 0;
+          const jitter = (hash(seed + 5) - 0.5) * (1.1 + scatter);
+          const offset = strand * width * 0.5 * taper(t) + jitter;
+          const x = pt.x + pt.nx * offset;
+          const y = pt.y + pt.ny * offset;
+          if (inMask(mask, x, y)) continue;
+          const rgb = ribbonRGB(t);
+          let alpha = 0.4 + hash(seed + 9) * 0.5;
+          if (mode === "cinematic") alpha *= 0.72 + edge * 0.45;
+          if (t < 0.12) alpha *= 0.25 + t * 5.5;
+          const size = 1 + hash(seed + 11) * 0.5;
+          ctx.fillStyle = rgba(rgb[0], rgb[1], rgb[2], alpha);
+          ctx.fillRect(x, y, size, size);
         }
       }
       ctx.restore();
 
-      strokeChunks(0, 1.5, 0.95, function () { return [246, 214, 110]; }, 7);
+      if (mode === "hero" || mode === "pillars" || mode === "banner") {
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const chunks = 10;
+        for (let c = 0; c < chunks; c++) {
+          const i0 = Math.floor((c / chunks) * (lut.length - 1));
+          const i1 = Math.floor(((c + 1) / chunks) * (lut.length - 1));
+          const tMid = (c + 0.5) / chunks;
+          const warm = tMid > 0.7 ? 1 : 0.82;
+          ctx.strokeStyle = rgba(212, 167, 44, (0.55 + tMid * 0.4) * warm);
+          ctx.lineWidth = 1.15;
+          ctx.beginPath();
+          for (let i = i0; i <= i1; i++) {
+            if (i === i0) ctx.moveTo(lut[i].x, lut[i].y);
+            else ctx.lineTo(lut[i].x, lut[i].y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
     function drawSparks(elapsed, mask) {
+      if (mode === "cinematic") return;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
+      ctx.globalCompositeOperation = "source-over";
       sparks.forEach(function (p) {
         const t = reduce ? p.t : (p.t + elapsed * p.sp) % 1;
         const pt = pathPoint(t);
         const x = pt.x + pt.nx * p.o;
         const y = pt.y + pt.ny * p.o;
         if (inMask(mask, x, y)) return;
-        const fade = mode === "hero" && t < 0.16 ? t / 0.16 : 1;
-        ctx.fillStyle = rgba(255, 226, 140, 0.55 * fade);
-        ctx.beginPath();
-        ctx.arc(x, y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = rgba(212, 167, 44, 0.7);
+        ctx.fillRect(x, y, 1.3, 1.3);
       });
       ctx.restore();
     }
 
     function drawOrb() {
       const head = pathPoint(1);
-      const radius = mode === "hero" ? (w < 700 ? 16 : 22) : mode === "cinematic" ? (w < 700 ? 18 : 24) : 15;
+      const radius = mode === "hero" ? (w < 700 ? 15 : 20) : mode === "cinematic" ? (w < 700 ? 16 : 22) : 14;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      const halo = ctx.createRadialGradient(head.x, head.y, radius * 0.2, head.x, head.y, radius * 2.6);
-      halo.addColorStop(0, "rgba(255, 220, 130, 0.55)");
-      halo.addColorStop(0.35, "rgba(212, 167, 44, 0.22)");
-      halo.addColorStop(1, "rgba(212, 167, 44, 0)");
+      const halo = ctx.createRadialGradient(head.x, head.y, radius * 0.15, head.x, head.y, radius * 2.8);
+      halo.addColorStop(0, "rgba(232, 176, 48, 0.72)");
+      halo.addColorStop(0.32, "rgba(212, 167, 44, 0.38)");
+      halo.addColorStop(0.7, "rgba(184, 122, 28, 0.12)");
+      halo.addColorStop(1, "rgba(168, 104, 20, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(head.x, head.y, radius * 2.6, 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, radius * 2.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      ctx.strokeStyle = "rgba(255, 214, 110, 0.95)";
-      ctx.lineWidth = 2.2;
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "#E0B03A";
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(head.x, head.y, radius, 0, Math.PI * 2);
       ctx.stroke();
-
-      const core = ctx.createRadialGradient(head.x - radius * 0.2, head.y - radius * 0.2, 1, head.x, head.y, radius * 0.72);
-      core.addColorStop(0, "rgba(255, 248, 220, 0.98)");
-      core.addColorStop(0.45, "rgba(242, 196, 74, 0.95)");
-      core.addColorStop(1, "rgba(196, 140, 36, 0.9)");
+      const core = ctx.createRadialGradient(head.x - radius * 0.18, head.y - radius * 0.18, 1, head.x, head.y, radius * 0.7);
+      core.addColorStop(0, "#F0C45A");
+      core.addColorStop(0.55, "#D4A72C");
+      core.addColorStop(1, "#B8861E");
       ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(head.x, head.y, radius * 0.72, 0, Math.PI * 2);
+      ctx.arc(head.x, head.y, radius * 0.7, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -470,47 +488,38 @@
 
     function drawStreams(elapsed, mask) {
       if (!streams.length) return;
+      const flow = reduce ? 0 : elapsed * 0.08;
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      streams.forEach(function (stream) {
-        const strands = 9;
-        ctx.strokeStyle = stream.gold ? "rgba(46, 196, 182, 0.1)" : "rgba(36, 150, 190, 0.1)";
-        ctx.lineWidth = stream.width * 1.3;
-        ctx.beginPath();
-        stream.pts.forEach(function (p, i) {
-          if (i === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
-        });
-        ctx.stroke();
-
+      ctx.globalCompositeOperation = "source-over";
+      streams.forEach(function (stream, sIdx) {
+        const strands = 11;
+        const steps = 70;
         for (let s = 0; s < strands; s++) {
           const strand = (s / (strands - 1) - 0.5) * 2;
-          const gold = stream.gold && Math.abs(strand) < 0.28;
-          ctx.beginPath();
-          for (let i = 0; i < stream.pts.length; i++) {
-            const t = i / (stream.pts.length - 1);
+          const gold = stream.gold && (s === 4 || s === 6);
+          for (let i = 0; i < steps; i++) {
+            const seed = sIdx * 40 + s * 17 + i;
+            const t = (i / steps + flow + hash(seed) * 0.02) % 1;
             const p = streamPoint(stream, t);
-            const spread = stream.width * 0.42 * (0.35 + 0.65 * t);
-            const flow = reduce ? 0 : Math.sin(elapsed * 2 + t * 10 + s) * 0.4;
-            const x = p.x + p.nx * (strand * spread + flow);
+            const spread = stream.width * 0.5 * (0.28 + 0.72 * t);
+            const jitter = (hash(seed + 4) - 0.5) * 1.4;
+            const x = p.x + p.nx * (strand * spread + jitter);
             const y = p.y + p.ny * (strand * spread);
-            if (inMask(mask, x, y) && t < 0.2) continue;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+            if (inMask(mask, x, y)) continue;
+            const alpha = 0.3 + hash(seed + 8) * 0.5;
+            const size = 1 + hash(seed + 2) * 0.5;
+            if (gold) ctx.fillStyle = rgba(224, 176, 58, Math.min(1, alpha + 0.2));
+            else ctx.fillStyle = rgba(56, 186, 196, alpha);
+            ctx.fillRect(x, y, size, size);
           }
-          ctx.strokeStyle = gold ? "rgba(236, 196, 84, 0.72)" : "rgba(78, 206, 210, 0.55)";
-          ctx.lineWidth = gold ? 1.45 : 1.05;
-          ctx.stroke();
         }
 
-        const glow = ctx.createRadialGradient(stream.target.x, stream.target.y, 2, stream.target.x, stream.target.y, 36);
-        glow.addColorStop(0, stream.gold ? "rgba(242,206,96,0.42)" : "rgba(80,230,220,0.4)");
+        const glow = ctx.createRadialGradient(stream.target.x, stream.target.y, 2, stream.target.x, stream.target.y, 42);
+        glow.addColorStop(0, stream.gold ? "rgba(212,167,44,0.28)" : "rgba(46,196,182,0.26)");
         glow.addColorStop(1, "rgba(46,196,182,0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(stream.target.x, stream.target.y, 36, 0, Math.PI * 2);
+        ctx.arc(stream.target.x, stream.target.y, 42, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
@@ -550,8 +559,8 @@
         ctx.clip();
       }
 
-      drawVolumetric(width);
-      drawFilaments(elapsed, width);
+      drawSubtleGlow(width);
+      drawDotRibbon(elapsed, width, mask);
       drawSparks(elapsed, mask);
       if (mode === "pillars") ctx.restore();
       drawStreams(elapsed, mask);
