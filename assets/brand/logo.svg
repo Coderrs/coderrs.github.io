@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" role="img" aria-labelledby="logoTitle">
+  <title id="logoTitle">AVC5</title>
+  <defs>
+    <linearGradient id="ribbonL" x1="6" y1="44" x2="40" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1A4F86"/>
+      <stop offset="0.45" stop-color="#0F8B8D"/>
+      <stop offset="1" stop-color="#2EC4B6"/>
+    </linearGradient>
+    <radialGradient id="goldL" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#F3D57E"/>
+      <stop offset="1" stop-color="#D4A72C"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(1,1) scale(0.24)">
+    <path d="M34 168 C 22 154, 28 136, 52 128 C 86 116, 108 108, 96 86 C 84 64, 42 70, 40 48 C 38 28, 70 22, 96 28 C 108 31, 114 26, 116 20"
+          fill="none" stroke="url(#ribbonL)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="118" cy="18" r="12" fill="url(#goldL)"/>
+  </g>
+  <text x="50" y="33" fill="#FFFFFF" font-family="Inter, Montserrat, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="0.04em">AVC5</text>
+</svg>
