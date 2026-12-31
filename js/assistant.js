@@ -41,25 +41,47 @@
   };
 
   function botFaceSvg(prefix, compact) {
-    const orbit = compact ? "" :
-      '<g class="avc5-bot-orbit" fill="#2EC4B6">' +
-        '<circle cx="18" cy="22" r="1.35"/>' +
-        '<circle cx="12" cy="48" r="1.15"/>' +
-        '<circle cx="22" cy="78" r="1.25"/>' +
-        '<circle cx="50" cy="88" r="1.1"/>' +
-        '<circle cx="80" cy="74" r="1.3"/>' +
-        '<circle cx="86" cy="42" r="1.15"/>' +
-        '<circle cx="74" cy="16" r="1.25"/>' +
-      "</g>";
+    const teal = compact
+      ? '<g class="avc5-bot-orbit" fill="#2EC4B6">' +
+          '<circle cx="16" cy="30" r="1.1"/>' +
+          '<circle cx="80" cy="28" r="1.05"/>' +
+          '<circle cx="78" cy="70" r="1.1"/>' +
+        "</g>"
+      : '<g class="avc5-bot-orbit" fill="#2EC4B6">' +
+          '<circle cx="18" cy="22" r="1.35"/>' +
+          '<circle cx="12" cy="48" r="1.15"/>' +
+          '<circle cx="22" cy="76" r="1.25"/>' +
+          '<circle cx="50" cy="86" r="1.1"/>' +
+          '<circle cx="80" cy="72" r="1.3"/>' +
+          '<circle cx="86" cy="42" r="1.15"/>' +
+          '<circle cx="74" cy="16" r="1.25"/>' +
+        "</g>";
+    const gold = compact
+      ? '<g class="avc5-bot-gold">' +
+          '<g class="avc5-gold-p"><circle cx="20" cy="20" r="2.4" fill="#D4A72C" opacity="0.22"/><circle cx="20" cy="20" r="1.15" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="78" cy="22" r="2.1" fill="#D4A72C" opacity="0.2"/><circle cx="78" cy="22" r="1.05" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="18" cy="72" r="2.2" fill="#D4A72C" opacity="0.2"/><circle cx="18" cy="72" r="1.1" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="80" cy="68" r="2.5" fill="#D4A72C" opacity="0.22"/><circle cx="80" cy="68" r="1.2" fill="#D4A72C"/></g>' +
+        "</g>"
+      : '<g class="avc5-bot-gold">' +
+          '<g class="avc5-gold-p"><circle cx="24" cy="14" r="4.6" fill="#D4A72C" opacity="0.22"/><circle cx="24" cy="14" r="2.7" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="70" cy="12" r="3.8" fill="#D4A72C" opacity="0.2"/><circle cx="70" cy="12" r="2.2" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="86" cy="30" r="4.4" fill="#D4A72C" opacity="0.22"/><circle cx="86" cy="30" r="2.6" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="88" cy="58" r="3.6" fill="#D4A72C" opacity="0.18"/><circle cx="88" cy="58" r="2.0" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="74" cy="82" r="4.5" fill="#D4A72C" opacity="0.22"/><circle cx="74" cy="82" r="2.8" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="28" cy="84" r="3.7" fill="#D4A72C" opacity="0.2"/><circle cx="28" cy="84" r="2.1" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="10" cy="60" r="4.2" fill="#D4A72C" opacity="0.22"/><circle cx="10" cy="60" r="2.5" fill="#D4A72C"/></g>' +
+          '<g class="avc5-gold-p"><circle cx="12" cy="34" r="3.5" fill="#D4A72C" opacity="0.18"/><circle cx="12" cy="34" r="1.9" fill="#D4A72C"/></g>' +
+        "</g>";
     return (
       '<svg class="avc5-bot-svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
         "<defs>" +
-          '<linearGradient id="' + prefix + 'glass" x1="28" y1="24" x2="68" y2="76">' +
+          '<linearGradient id="' + prefix + 'glass" x1="28" y1="22" x2="68" y2="74">' +
             '<stop offset="0" stop-color="#1B3E68"/>' +
             '<stop offset="0.42" stop-color="#0B1F3A"/>' +
             '<stop offset="1" stop-color="#061221"/>' +
           "</linearGradient>" +
-          '<linearGradient id="' + prefix + 'hi" x1="30" y1="26" x2="52" y2="50">' +
+          '<linearGradient id="' + prefix + 'hi" x1="30" y1="24" x2="52" y2="48">' +
             '<stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>' +
             '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
           "</linearGradient>" +
@@ -73,27 +95,26 @@
             '<stop offset="0.55" stop-color="#D4A72C"/>' +
             '<stop offset="1" stop-color="#B8861A"/>' +
           "</radialGradient>" +
-          '<clipPath id="' + prefix + 'clip"><rect x="26.5" y="27.5" width="43" height="43" rx="14"/></clipPath>' +
+          '<clipPath id="' + prefix + 'clip"><rect x="26.5" y="26.5" width="43" height="43" rx="14"/></clipPath>' +
         "</defs>" +
-        orbit +
-        '<circle class="avc5-bot-breathe" cx="48" cy="48" r="35.4" fill="none" stroke="#D4A72C" stroke-width="5" opacity="0.18"/>' +
-        '<path class="avc5-bot-ring" d="M48 13.2 A34.2 34.2 0 1 1 74.6 73.8 L83.4 85 L68.8 77.6 A34.2 34.2 0 0 1 48 13.2Z" fill="none" stroke="#D4A72C" stroke-width="2.15" stroke-linejoin="round"/>' +
-        '<g class="avc5-bot-face">' +
-          '<rect x="24.5" y="25.5" width="47" height="47" rx="15.5" fill="url(#' + prefix + 'glass)" stroke="#0F8B8D" stroke-width="1.7"/>' +
-          '<rect x="26.6" y="27.4" width="42.8" height="18" rx="11" fill="url(#' + prefix + 'hi)"/>' +
+        teal +
+        gold +
+        '<g class="avc5-bot-face" transform="translate(0,5.7)">' +
+          '<rect class="avc5-bot-head" x="24.5" y="24.5" width="47" height="47" rx="15.5" fill="url(#' + prefix + 'glass)" stroke="#0F8B8D" stroke-width="1.7"/>' +
+          '<rect x="26.6" y="26.4" width="42.8" height="18" rx="11" fill="url(#' + prefix + 'hi)"/>' +
           '<g clip-path="url(#' + prefix + 'clip)">' +
-            '<g transform="translate(48,54) scale(-0.25,0.25) translate(-70,-100)">' +
+            '<g transform="translate(48,53) scale(-0.25,0.25) translate(-70,-100)">' +
               '<path d="' + RIBBON + '" fill="none" stroke="url(#' + prefix + 'rib)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>' +
             "</g>" +
           "</g>" +
           '<g class="avc5-bot-eyes">' +
-            '<circle class="avc5-bot-eye" cx="38.2" cy="39.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
-            '<circle class="avc5-bot-eye" cx="57.6" cy="39.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
-            '<circle class="avc5-bot-eye" cx="38.2" cy="39.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
-            '<circle class="avc5-bot-eye" cx="57.6" cy="39.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
+            '<circle class="avc5-bot-eye" cx="38.2" cy="38.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
+            '<circle class="avc5-bot-eye" cx="57.6" cy="38.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
+            '<circle class="avc5-bot-eye" cx="38.2" cy="38.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
+            '<circle class="avc5-bot-eye" cx="57.6" cy="38.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
           "</g>" +
-          '<rect x="47.15" y="18.4" width="1.7" height="6.4" rx="0.85" fill="#0F8B8D"/>' +
-          '<circle class="avc5-bot-antenna" cx="48" cy="16.2" r="2.15" fill="#2EC4B6"/>' +
+          '<rect x="47.15" y="17.4" width="1.7" height="6.4" rx="0.85" fill="#0F8B8D"/>' +
+          '<circle class="avc5-bot-antenna" cx="48" cy="15.2" r="2.15" fill="#2EC4B6"/>' +
         "</g>" +
         '<g class="avc5-bot-typing">' +
           '<circle cx="36" cy="48" r="3.3" fill="#D4A72C"/>' +
