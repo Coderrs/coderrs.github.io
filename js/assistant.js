@@ -6,20 +6,23 @@
   const ACCESS_KEY = cfg.WEB3FORMS_ACCESS_KEY || "";
   const SUBMIT_URL = "https://api.web3forms.com/submit";
   const SESSION_KEY = "avc5-assistant-auto";
+  const NUDGE_KEY = "avc5-assistant-nudge";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SUCCESS = "Done. Your request is with our team; expect a reply within one business day.";
   const OPENING = "Let's get you to the right place. What do you need today?";
+  const RIBBON = "M34 168 C 22 154, 28 136, 52 128 C 86 116, 108 108, 96 86 C 84 64, 42 70, 40 48 C 38 28, 70 22, 96 28 C 108 31, 114 26, 116 20";
 
   const PILLARS = {
     manufacturing: { href: "ai-for-manufacturing.html", label: "AI for Manufacturing" },
     vision: { href: "vision-ml.html", label: "Vision & ML" },
     devops: { href: "devops-platforms.html", label: "DevOps & Platforms" },
     cloud: { href: "hybrid-cloud.html", label: "Hybrid Cloud" },
-    performance: { href: "performance-reliability.html", label: "Performance & Reliability" }
+    performance: { href: "performance-reliability.html", label: "Performance & Reliability" },
+    support: { href: "tech-support.html", label: "Tech Support" }
   };
 
   const KEYWORDS = {
-    support: ["printer", "laptop", "pc", "mac", "wi-fi", "wifi", "router", "email setup", "backup", "virus", "scanner", "computer", "desktop", "outlook", "onedrive"],
+    support: ["printer", "printers", "laptop", "laptops", "pc", "mac", "wi-fi", "wifi", "router", "email setup", "backup", "virus", "scanner", "computer", "computers", "desktop", "outlook", "onedrive"],
     ai: ["ai", "ml", "vision", "defect", "llm", "chatbot", "mlops", "data", "manufacturing", "factory", "machine learning", "computer vision"],
     cloud: ["kubernetes", "argocd", "aws", "azure", "cloud", "terraform", "ci/cd", "cicd", "migration", "devops", "gitops"],
     performance: ["load test", "load testing", "performance", "monitoring", "observability", "sre", "reliability"]
@@ -28,24 +31,96 @@
   const state = {
     open: false,
     heroMode: false,
+    docked: false,
     branch: "",
     step: "route",
     answers: {},
-    lastFocus: null
+    lastFocus: null,
+    returnToSummary: false,
+    route: null
   };
+
+  function botFaceSvg(prefix, compact) {
+    const orbit = compact ? "" :
+      '<g class="avc5-bot-orbit" fill="#2EC4B6">' +
+        '<circle cx="18" cy="22" r="1.35"/>' +
+        '<circle cx="12" cy="48" r="1.15"/>' +
+        '<circle cx="22" cy="78" r="1.25"/>' +
+        '<circle cx="50" cy="88" r="1.1"/>' +
+        '<circle cx="80" cy="74" r="1.3"/>' +
+        '<circle cx="86" cy="42" r="1.15"/>' +
+        '<circle cx="74" cy="16" r="1.25"/>' +
+      "</g>";
+    return (
+      '<svg class="avc5-bot-svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
+        "<defs>" +
+          '<linearGradient id="' + prefix + 'glass" x1="28" y1="24" x2="68" y2="76">' +
+            '<stop offset="0" stop-color="#1B3E68"/>' +
+            '<stop offset="0.42" stop-color="#0B1F3A"/>' +
+            '<stop offset="1" stop-color="#061221"/>' +
+          "</linearGradient>" +
+          '<linearGradient id="' + prefix + 'hi" x1="30" y1="26" x2="52" y2="50">' +
+            '<stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>' +
+            '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>' +
+          "</linearGradient>" +
+          '<linearGradient id="' + prefix + 'rib" x1="30" y1="68" x2="66" y2="32">' +
+            '<stop offset="0" stop-color="#1A4F86"/>' +
+            '<stop offset="0.5" stop-color="#0F8B8D"/>' +
+            '<stop offset="1" stop-color="#2EC4B6"/>' +
+          "</linearGradient>" +
+          '<radialGradient id="' + prefix + 'gold" cx="35%" cy="30%" r="70%">' +
+            '<stop offset="0" stop-color="#F3D57E"/>' +
+            '<stop offset="0.55" stop-color="#D4A72C"/>' +
+            '<stop offset="1" stop-color="#B8861A"/>' +
+          "</radialGradient>" +
+          '<clipPath id="' + prefix + 'clip"><rect x="26.5" y="27.5" width="43" height="43" rx="14"/></clipPath>' +
+        "</defs>" +
+        orbit +
+        '<circle class="avc5-bot-breathe" cx="48" cy="48" r="35.4" fill="none" stroke="#D4A72C" stroke-width="5" opacity="0.18"/>' +
+        '<path class="avc5-bot-ring" d="M48 13.2 A34.2 34.2 0 1 1 74.6 73.8 L83.4 85 L68.8 77.6 A34.2 34.2 0 0 1 48 13.2Z" fill="none" stroke="#D4A72C" stroke-width="2.15" stroke-linejoin="round"/>' +
+        '<g class="avc5-bot-face">' +
+          '<rect x="24.5" y="25.5" width="47" height="47" rx="15.5" fill="url(#' + prefix + 'glass)" stroke="#0F8B8D" stroke-width="1.7"/>' +
+          '<rect x="26.6" y="27.4" width="42.8" height="18" rx="11" fill="url(#' + prefix + 'hi)"/>' +
+          '<g clip-path="url(#' + prefix + 'clip)">' +
+            '<g transform="translate(48,54) scale(-0.25,0.25) translate(-70,-100)">' +
+              '<path d="' + RIBBON + '" fill="none" stroke="url(#' + prefix + 'rib)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>' +
+            "</g>" +
+          "</g>" +
+          '<g class="avc5-bot-eyes">' +
+            '<circle class="avc5-bot-eye" cx="38.2" cy="39.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
+            '<circle class="avc5-bot-eye" cx="57.6" cy="39.6" r="5.3" fill="#D4A72C" opacity="0.22"/>' +
+            '<circle class="avc5-bot-eye" cx="38.2" cy="39.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
+            '<circle class="avc5-bot-eye" cx="57.6" cy="39.6" r="3.2" fill="url(#' + prefix + 'gold)"/>' +
+          "</g>" +
+          '<rect x="47.15" y="18.4" width="1.7" height="6.4" rx="0.85" fill="#0F8B8D"/>' +
+          '<circle class="avc5-bot-antenna" cx="48" cy="16.2" r="2.15" fill="#2EC4B6"/>' +
+        "</g>" +
+        '<g class="avc5-bot-typing">' +
+          '<circle cx="36" cy="48" r="3.3" fill="#D4A72C"/>' +
+          '<circle cx="48" cy="48" r="3.3" fill="#D4A72C"/>' +
+          '<circle cx="60" cy="48" r="3.3" fill="#D4A72C"/>' +
+        "</g>" +
+      "</svg>"
+    );
+  }
 
   const root = document.createElement("div");
   root.className = "avc5-assistant" + (reduce ? " is-reduced" : "");
   root.innerHTML =
     '<svg class="avc5-trail" aria-hidden="true"><path pathLength="1"></path></svg>' +
-    '<button class="avc5-launcher" type="button" aria-label="Open AVC5 assistant"><span class="avc5-launcher-orb" aria-hidden="true"></span></button>' +
-    '<section class="avc5-panel" role="dialog" aria-modal="true" aria-labelledby="avc5-assistant-title" hidden>' +
+    '<button class="avc5-launcher" type="button" aria-label="Open AVC5 assistant" aria-expanded="false" aria-controls="avc5-panel">' +
+      '<span class="avc5-bot" aria-hidden="true">' + botFaceSvg("avc5L", false) + "</span>" +
+      '<span class="avc5-launcher-tip" role="tooltip">Need a hand? Ask AVC5</span>' +
+    "</button>" +
+    '<section class="avc5-panel" id="avc5-panel" role="dialog" aria-modal="true" aria-labelledby="avc5-assistant-title" hidden>' +
       '<header class="avc5-panel-head">' +
-        '<span class="avc5-panel-mark" aria-hidden="true"></span>' +
+        '<span class="avc5-panel-mark" aria-hidden="true">' + botFaceSvg("avc5A", true) + "</span>" +
         '<div><h2 id="avc5-assistant-title">AVC5 assistant</h2><p>Direct routing. No waiting.</p></div>' +
         '<button class="avc5-close" type="button" aria-label="Close assistant">×</button>' +
       "</header>" +
+      '<div class="avc5-route" id="avc5-route" hidden></div>' +
       '<div class="avc5-log" id="avc5-log" aria-live="polite" aria-relevant="additions"></div>' +
+      '<div class="avc5-toolbar" id="avc5-toolbar" hidden><button class="avc5-back" type="button">Back</button></div>' +
       '<div class="avc5-replies" id="avc5-replies"></div>' +
       '<div class="avc5-fields" id="avc5-fields" hidden></div>' +
       '<div class="avc5-summary" id="avc5-summary" hidden></div>' +
@@ -71,6 +146,9 @@
   const input = root.querySelector("#avc5-input");
   const closeBtn = root.querySelector(".avc5-close");
   const trail = root.querySelector(".avc5-trail path");
+  const routeEl = root.querySelector("#avc5-route");
+  const toolbar = root.querySelector("#avc5-toolbar");
+  const backBtn = root.querySelector(".avc5-back");
 
   function isMobile() {
     return window.innerWidth < 760;
@@ -79,6 +157,13 @@
   function isHome() {
     const path = location.pathname.split("/").pop();
     return !path || path === "index.html";
+  }
+
+  function pageHref(href) {
+    if (location.pathname.indexOf("/404") !== -1 || document.querySelector('link[href="/css/site.css"]')) {
+      return "/" + href;
+    }
+    return href;
   }
 
   function bot(text, html) {
@@ -98,6 +183,14 @@
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  function setRoute(key) {
+    const item = PILLARS[key];
+    if (!item) return;
+    state.route = key;
+    routeEl.hidden = false;
+    routeEl.innerHTML = '<a class="avc5-route-card" href="' + pageHref(item.href) + '"><span>Relevant page</span><strong>' + item.label + "</strong><em>Open page →</em></a>";
+  }
+
   function clearUi() {
     repliesEl.innerHTML = "";
     fieldsEl.innerHTML = "";
@@ -109,25 +202,34 @@
     statusEl.hidden = true;
     composer.hidden = false;
     input.value = "";
+    logEl.style.maxHeight = "";
+    logEl.style.minHeight = "";
+    toolbar.hidden = state.step === "route" || state.step === "success";
   }
 
-  function chips(options) {
+  function chips(options, multi) {
     repliesEl.innerHTML = "";
     options.forEach(function (opt) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "avc5-chip";
+      btn.className = "avc5-chip" + (opt.selected ? " is-selected" : "");
       btn.textContent = opt.label;
-      btn.addEventListener("click", function () { opt.onClick(opt.label); });
+      btn.setAttribute("aria-pressed", opt.selected ? "true" : "false");
+      btn.addEventListener("click", function () {
+        if (multi) opt.onClick(opt.label, btn);
+        else opt.onClick(opt.label);
+      });
       repliesEl.appendChild(btn);
     });
   }
 
   function focusables() {
-    return Array.prototype.filter.call(
-      panel.querySelectorAll("button, [href], input, textarea, select"),
-      function (el) { return !el.disabled && el.offsetParent !== null && !el.closest(".avc5-hp"); }
-    );
+    const nodes = [launcher].concat(Array.prototype.slice.call(
+      panel.querySelectorAll("button, [href], input, textarea, select")
+    ));
+    return nodes.filter(function (el) {
+      return el && !el.disabled && el.offsetParent !== null && !el.closest(".avc5-hp") && getComputedStyle(el).display !== "none";
+    });
   }
 
   function trap(event) {
@@ -145,17 +247,44 @@
     }
   }
 
+  function heroOrb() {
+    return window.AVC5_HERO && window.AVC5_HERO.getOrb ? window.AVC5_HERO.getOrb() : null;
+  }
+
+  function heroOffscreen(orb) {
+    if (!orb) return true;
+    return orb.y < 88 || orb.y > window.innerHeight - 72;
+  }
+
+  function dockPanel() {
+    state.docked = true;
+    state.heroMode = false;
+    root.classList.remove("is-hero-open");
+    root.classList.add("is-launcher");
+    panel.style.top = "";
+    panel.style.left = "";
+    panel.style.maxHeight = "";
+    panel.style.right = isMobile() ? "8px" : "18px";
+    panel.style.left = isMobile() ? "8px" : "";
+    panel.style.bottom = isMobile() ? "80px" : "96px";
+  }
+
   function placePanel() {
     root.classList.toggle("is-sheet", isMobile());
     if (isMobile() || !state.heroMode) {
       panel.style.top = "";
       panel.style.left = "";
       panel.style.maxHeight = "";
-      panel.style.right = isMobile() ? "0" : "18px";
-      panel.style.bottom = isMobile() ? "0" : "18px";
+      panel.style.right = isMobile() ? "8px" : "18px";
+      panel.style.left = isMobile() ? "8px" : "";
+      panel.style.bottom = isMobile() ? "80px" : (root.classList.contains("is-launcher") ? "96px" : "18px");
       return;
     }
-    const orb = window.AVC5_HERO && window.AVC5_HERO.getOrb ? window.AVC5_HERO.getOrb() : null;
+    const orb = heroOrb();
+    if (heroOffscreen(orb)) {
+      dockPanel();
+      return;
+    }
     const width = Math.min(380, window.innerWidth - 28);
     let left = window.innerWidth - width - 24;
     let top = 96;
@@ -169,10 +298,10 @@
       if (left < box.right + 12) left = Math.min(window.innerWidth - width - 16, box.right + 16);
     }
     panel.style.left = left + "px";
-    panel.style.top = top + "px";
+    panel.style.top = Math.max(12, top) + "px";
     panel.style.right = "auto";
     panel.style.bottom = "auto";
-    panel.style.maxHeight = Math.max(320, window.innerHeight - top - 16) + "px";
+    panel.style.maxHeight = Math.max(320, window.innerHeight - Math.max(12, top) - 16) + "px";
     drawTrail(orb, left, top, width);
   }
 
@@ -185,6 +314,12 @@
     trail.setAttribute("d", "M" + x1 + " " + y1 + " C " + (x1 + 8) + " " + (y1 + 28) + ", " + (x2 + 18) + " " + (y2 - 24) + ", " + x2 + " " + y2);
   }
 
+  function setLauncherOpen(isOpen) {
+    launcher.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    launcher.setAttribute("aria-label", isOpen ? "Close assistant" : "Open AVC5 assistant");
+    launcher.classList.toggle("is-open", isOpen);
+  }
+
   function showLauncher() {
     root.classList.add("is-launcher");
     root.classList.remove("is-hero-open");
@@ -195,10 +330,13 @@
     state.lastFocus = document.activeElement;
     state.open = true;
     state.heroMode = !!opts.hero && !isMobile();
+    state.docked = false;
     panel.hidden = false;
     root.classList.add("is-open");
     root.classList.toggle("is-hero-open", state.heroMode);
-    root.classList.remove("is-launcher");
+    if (state.heroMode) root.classList.remove("is-launcher");
+    else root.classList.add("is-launcher");
+    setLauncherOpen(true);
     placePanel();
     if (!logEl.childNodes.length) startConversation(opts.branch);
     else if (opts.branch) startBranch(opts.branch, true);
@@ -211,18 +349,33 @@
     panel.hidden = true;
     root.classList.remove("is-hero-open");
     root.classList.remove("is-open");
+    setLauncherOpen(false);
     showLauncher();
     try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
-    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+    if (state.lastFocus && state.lastFocus.focus && state.lastFocus !== document.body) state.lastFocus.focus();
     else launcher.focus();
   }
 
   function resetLog() {
     logEl.innerHTML = "";
     logEl.style.maxHeight = "";
+    logEl.style.minHeight = "";
     state.answers = {};
     state.branch = "";
     state.step = "route";
+    state.returnToSummary = false;
+    state.route = null;
+    routeEl.hidden = true;
+    routeEl.innerHTML = "";
+  }
+
+  function afterAnswer(next) {
+    if (state.returnToSummary) {
+      state.returnToSummary = false;
+      showSummary();
+      return;
+    }
+    next();
   }
 
   function startConversation(branch) {
@@ -240,7 +393,13 @@
       startBranch("cloud");
       return;
     }
+    renderRoute();
+  }
+
+  function renderRoute() {
     state.step = "route";
+    clearUi();
+    toolbar.hidden = true;
     chips([
       { label: "AI or automation project", onClick: function () { user("AI or automation project"); startBranch("ai"); } },
       { label: "Cloud & DevOps", onClick: function () { user("Cloud & DevOps"); startBranch("cloud"); } },
@@ -250,48 +409,47 @@
     input.placeholder = "Or type what you need";
   }
 
+  function hasTerm(text, term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    return new RegExp("(^|[^a-z0-9])" + escaped + "([^a-z0-9]|$)", "i").test(text);
+  }
+
   function classify(text) {
-    const q = " " + text.toLowerCase() + " ";
+    const q = " " + String(text || "").toLowerCase() + " ";
     const hits = [];
     Object.keys(KEYWORDS).forEach(function (key) {
       KEYWORDS[key].forEach(function (word) {
-        if (q.indexOf(word) !== -1 && hits.indexOf(key) === -1) hits.push(key);
+        if (hasTerm(q, word) && hits.indexOf(key) === -1) hits.push(key);
       });
     });
-    if (hits.length === 1) return hits[0] === "performance" ? "cloud" : hits[0];
-    if (hits.length > 1) return "clarify";
-    return "";
+    if (hits.indexOf("support") !== -1) return "support";
+    const consulting = hits.filter(function (hit) { return hit !== "support"; });
+    if (!consulting.length) return "";
+    if (consulting.indexOf("ai") !== -1) return "ai";
+    if (consulting.indexOf("cloud") !== -1 || consulting.indexOf("performance") !== -1) return "cloud";
+    return "ai";
   }
 
-  function askClarify() {
-    state.step = "clarify";
-    bot("I need a clearer split. Is this a consulting project, or hands-on tech support?");
-    chips([
-      { label: "AI or automation project", onClick: function () { user("AI or automation project"); startBranch("ai"); } },
-      { label: "Cloud & DevOps", onClick: function () { user("Cloud & DevOps"); startBranch("cloud"); } },
-      { label: "Computer or printer help", onClick: function () { user("Computer or printer help"); startBranch("support"); } },
-      { label: "Something else", onClick: function () { user("Something else"); startBranch("general"); } }
-    ]);
-  }
-
-  function startBranch(branch, keepLog) {
-    if (!keepLog) {
-      /* keep previous routing messages */
-    }
+  function startBranch(branch) {
     state.branch = branch;
     state.answers.branch = branch;
-    clearUi();
-    if (branch === "ai" || branch === "cloud") startConsult(branch);
-    else if (branch === "support") startSupport();
-    else startGeneral();
+    if (branch === "support") {
+      setRoute("support");
+      renderSetting();
+    } else if (branch === "ai" || branch === "cloud") {
+      renderGoal();
+    } else {
+      renderMessage();
+    }
   }
 
-  function startConsult(branch) {
+  function renderGoal() {
     state.step = "goal";
-    bot(branch === "ai"
-      ? "State the outcome you need. Pick one, or type it."
-      : "State the platform outcome you need. Pick one, or type it.");
-    const options = branch === "ai"
+    clearUi();
+    bot(state.branch === "ai"
+      ? "What outcome are you after? Pick one, or type it."
+      : "What platform outcome do you need? Pick one, or type it.");
+    const options = state.branch === "ai"
       ? ["Factory quality or yield", "Vision or defect detection", "ML platform or MLOps", "Assistant or LLM", "Other AI goal"]
       : ["Kubernetes or GitOps", "Cloud migration", "Hybrid cloud", "CI/CD or Terraform", "Performance or reliability", "Other platform goal"];
     chips(options.map(function (label) {
@@ -303,7 +461,8 @@
   function saveGoal(value) {
     state.answers.goal = value;
     state.answers.pillar = pickPillar(value, state.branch);
-    askCompany();
+    setRoute(state.answers.pillar);
+    afterAnswer(askCompany);
   }
 
   function pickPillar(goal, branch) {
@@ -320,7 +479,7 @@
   function askCompany() {
     state.step = "company";
     clearUi();
-    bot("Company name.");
+    bot("What's your company called?");
     input.placeholder = "Company name";
     input.focus();
   }
@@ -328,11 +487,11 @@
   function askTimeframe() {
     state.step = "timeframe";
     clearUi();
-    bot("Timeframe.");
+    bot("When are you looking to start?");
     chips([
-      { label: "ASAP", onClick: function () { user("ASAP"); state.answers.timeframe = "ASAP"; askConsultContact(); } },
-      { label: "1-3 months", onClick: function () { user("1-3 months"); state.answers.timeframe = "1-3 months"; askConsultContact(); } },
-      { label: "Exploring", onClick: function () { user("Exploring"); state.answers.timeframe = "Exploring"; askConsultContact(); } }
+      { label: "ASAP", onClick: function () { user("ASAP"); state.answers.timeframe = "ASAP"; afterAnswer(askConsultContact); } },
+      { label: "1-3 months", onClick: function () { user("1-3 months"); state.answers.timeframe = "1-3 months"; afterAnswer(askConsultContact); } },
+      { label: "Exploring", onClick: function () { user("Exploring"); state.answers.timeframe = "Exploring"; afterAnswer(askConsultContact); } }
     ]);
     composer.hidden = true;
   }
@@ -341,20 +500,21 @@
     state.step = "contact";
     clearUi();
     composer.hidden = true;
-    bot("Name and email. Phone is optional.");
+    bot("What's your name and email? Phone is optional.");
     renderFields([
       { name: "name", label: "Name", type: "text", autocomplete: "name", required: true },
       { name: "email", label: "Email", type: "email", autocomplete: "email", required: true },
       { name: "phone", label: "Phone (optional)", type: "tel", autocomplete: "tel", required: false }
-    ], showSummary);
+    ], function () { afterAnswer(showSummary); });
   }
 
-  function startSupport() {
+  function renderSetting() {
     state.step = "setting";
-    bot("Home or small office. Choose one.");
+    clearUi();
+    bot("Is this for home or a small office?");
     chips([
-      { label: "Home", onClick: function () { user("Home"); state.answers.setting = "Home"; askProblem(); } },
-      { label: "Small office", onClick: function () { user("Small office"); state.answers.setting = "Small office"; askProblem(); } }
+      { label: "Home", onClick: function () { user("Home"); state.answers.setting = "Home"; afterAnswer(askProblem); } },
+      { label: "Small office", onClick: function () { user("Small office"); state.answers.setting = "Small office"; afterAnswer(askProblem); } }
     ]);
     composer.hidden = true;
   }
@@ -362,31 +522,66 @@
   function askProblem() {
     state.step = "problem";
     clearUi();
-    bot("What needs fixing?");
-    chips(["Computer setup", "Printer", "Wi-Fi/network", "Backup/data move", "Other"].map(function (label) {
-      return {
-        label: label,
-        onClick: function () { user(label); state.answers.problem = label; askSuburb(); }
-      };
-    }));
+    bot("What needs fixing? Pick all that apply, then tap Done.");
+    const selected = {};
+    (state.answers.problems || []).forEach(function (item) { selected[item] = true; });
+    const labels = ["Computer setup", "Printer", "Wi-Fi/network", "Backup/data move", "Other"];
+    function paint() {
+      chips(labels.map(function (label) {
+        return {
+          label: label,
+          selected: !!selected[label],
+          onClick: function () {
+            selected[label] = !selected[label];
+            paint();
+          }
+        };
+      }), true);
+      const done = document.createElement("button");
+      done.type = "button";
+      done.className = "avc5-send";
+      done.textContent = "Done";
+      done.addEventListener("click", function () {
+        const picked = labels.filter(function (label) { return selected[label]; });
+        if (!picked.length) return;
+        state.answers.problems = picked;
+        state.answers.problem = picked.join(", ");
+        user(state.answers.problem);
+        afterAnswer(askSuburb);
+      });
+      repliesEl.appendChild(done);
+    }
+    paint();
     composer.hidden = true;
   }
 
   function askSuburb() {
     state.step = "suburb";
     clearUi();
-    bot("Suburb in Sydney.");
+    bot("Which Sydney suburb are you in?");
     input.placeholder = "Suburb";
+    input.focus();
+  }
+
+  function askDetails() {
+    state.step = "details";
+    clearUi();
+    bot("Anything else we should know? This is optional.");
+    chips([
+      { label: "Skip", onClick: function () { user("Skip"); state.answers.details = ""; afterAnswer(askWhen); } }
+    ]);
+    input.placeholder = "Optional details";
     input.focus();
   }
 
   function askWhen() {
     state.step = "when";
     clearUi();
-    bot("Preferred time.");
+    bot("When suits you?");
     chips([
-      { label: "Weekday", onClick: function () { user("Weekday"); state.answers.when = "Weekday"; askSupportContact(); } },
-      { label: "Weekend", onClick: function () { user("Weekend"); state.answers.when = "Weekend"; askSupportContact(); } }
+      { label: "Weekday", onClick: function () { user("Weekday"); state.answers.when = "Weekday"; afterAnswer(askSupportContact); } },
+      { label: "Weekend", onClick: function () { user("Weekend"); state.answers.when = "Weekend"; afterAnswer(askSupportContact); } },
+      { label: "Any time", onClick: function () { user("Any time"); state.answers.when = "Any time"; afterAnswer(askSupportContact); } }
     ]);
     composer.hidden = true;
   }
@@ -395,17 +590,18 @@
     state.step = "contact";
     clearUi();
     composer.hidden = true;
-    bot("Name, email and phone. Phone is required for support.");
+    bot("What's your name and email? Phone is optional.");
     renderFields([
       { name: "name", label: "Name", type: "text", autocomplete: "name", required: true },
       { name: "email", label: "Email", type: "email", autocomplete: "email", required: true },
-      { name: "phone", label: "Phone", type: "tel", autocomplete: "tel", required: true }
-    ], showSummary);
+      { name: "phone", label: "Phone (optional)", type: "tel", autocomplete: "tel", required: false }
+    ], function () { afterAnswer(showSummary); });
   }
 
-  function startGeneral() {
+  function renderMessage() {
     state.step = "message";
-    bot("Write the message.");
+    clearUi();
+    bot("What would you like to tell us?");
     input.placeholder = "Your message";
     input.focus();
   }
@@ -414,11 +610,11 @@
     state.step = "contact";
     clearUi();
     composer.hidden = true;
-    bot("Name and email.");
+    bot("What's your name and email?");
     renderFields([
       { name: "name", label: "Name", type: "text", autocomplete: "name", required: true },
       { name: "email", label: "Email", type: "email", autocomplete: "email", required: true }
-    ], showSummary);
+    ], function () { afterAnswer(showSummary); });
   }
 
   function isEmail(value) {
@@ -486,74 +682,91 @@
     const a = state.answers;
     if (state.branch === "support") {
       return [
-        ["Request", "Tech support"],
-        ["Setting", a.setting],
-        ["Problem", a.problem],
-        ["Suburb", a.suburb],
-        ["Preferred time", a.when],
-        ["Name", a.name],
-        ["Email", a.email],
-        ["Phone", a.phone]
+        ["Request", "Tech support", "setting"],
+        ["Setting", a.setting, "setting"],
+        ["Problem", a.problem, "problem"],
+        ["Suburb", a.suburb, "suburb"],
+        ["Details", a.details || "—", "details"],
+        ["Preferred time", a.when, "when"],
+        ["Name", a.name, "contact"],
+        ["Email", a.email, "contact"],
+        ["Phone", a.phone || "—", "contact"]
       ];
     }
     if (state.branch === "general") {
       return [
-        ["Request", "General"],
-        ["Message", a.message],
-        ["Name", a.name],
-        ["Email", a.email]
+        ["Request", "General", "message"],
+        ["Message", a.message, "message"],
+        ["Name", a.name, "contact"],
+        ["Email", a.email, "contact"]
       ];
     }
     return [
-      ["Request", state.branch === "ai" ? "AI consult" : "Cloud & DevOps"],
-      ["Goal", a.goal],
-      ["Company", a.company],
-      ["Timeframe", a.timeframe],
-      ["Name", a.name],
-      ["Email", a.email],
-      ["Phone", a.phone || "—"]
+      ["Request", state.branch === "ai" ? "AI consult" : "Cloud & DevOps", "goal"],
+      ["Goal", a.goal, "goal"],
+      ["Company", a.company, "company"],
+      ["Timeframe", a.timeframe, "timeframe"],
+      ["Name", a.name, "contact"],
+      ["Email", a.email, "contact"],
+      ["Phone", a.phone || "—", "contact"]
     ];
+  }
+
+  function jumpToStep(step) {
+    state.returnToSummary = true;
+    if (step === "goal") renderGoal();
+    else if (step === "company") askCompany();
+    else if (step === "timeframe") askTimeframe();
+    else if (step === "setting") renderSetting();
+    else if (step === "problem") askProblem();
+    else if (step === "suburb") askSuburb();
+    else if (step === "details") askDetails();
+    else if (step === "when") askWhen();
+    else if (step === "message") renderMessage();
+    else if (step === "contact") {
+      if (state.branch === "support") askSupportContact();
+      else if (state.branch === "general") askGeneralContact();
+      else askConsultContact();
+    }
   }
 
   function showSummary() {
     state.step = "summary";
+    state.returnToSummary = false;
     clearUi();
     composer.hidden = true;
-    const pillar = PILLARS[state.answers.pillar];
+    toolbar.hidden = false;
+    const pillar = PILLARS[state.answers.pillar] || (state.branch === "support" ? PILLARS.support : null);
+    if (state.branch === "support") setRoute("support");
+    else if (state.answers.pillar) setRoute(state.answers.pillar);
     if (state.branch === "support") {
-      bot("Review this, then send.", 'Review this, then send. Service details: <a href="tech-support.html">Tech Support for homes and small offices</a>.');
+      bot("Please review this, then send. You can edit any answer.");
     } else if (pillar) {
-      bot("Review this, then send.", 'Review this, then send. Relevant page: <a href="' + pillar.href + '">' + pillar.label + "</a>.");
+      bot("Please review this, then send. You can edit any answer.");
     } else {
-      bot("Review this, then send.");
+      bot("Please review this, then send. You can edit any answer.");
     }
-    logEl.style.maxHeight = "132px";
     summaryEl.hidden = false;
+    logEl.style.minHeight = "72px";
+    logEl.style.maxHeight = "88px";
     summaryEl.innerHTML = "<dl>" + summaryRows().map(function (row) {
-      return "<dt>" + row[0] + "</dt><dd>" + escapeHtml(row[1] || "—") + "</dd>";
+      return "<div class=\"avc5-sum-row\"><dt>" + row[0] + "</dt><dd>" + escapeHtml(row[1] || "—") +
+        '</dd><button type="button" class="avc5-edit-one" data-step="' + row[2] + '">Edit</button></div>';
     }).join("") + "</dl>";
+    summaryEl.querySelectorAll(".avc5-edit-one").forEach(function (btn) {
+      btn.addEventListener("click", function () { jumpToStep(btn.getAttribute("data-step")); });
+    });
     summaryActions.hidden = false;
     const consent = document.createElement("label");
     consent.className = "avc5-consent";
-    consent.innerHTML = '<input id="avc5-consent" type="checkbox"> <span>I agree that AVC5 may use these details to respond, as described in the <a href="privacy.html">Privacy notice</a>.</span>';
+    consent.innerHTML = '<input id="avc5-consent" type="checkbox"> <span>I agree that AVC5 may use these details to respond, as described in the <a href="' + pageHref("privacy.html") + '">Privacy notice</a>.</span>';
     summaryActions.appendChild(consent);
     const send = document.createElement("button");
     send.type = "button";
     send.className = "avc5-send";
     send.textContent = "Send";
     send.addEventListener("click", submitEnquiry);
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "avc5-edit";
-    edit.textContent = "Edit";
-    edit.addEventListener("click", function () {
-      const branch = state.branch;
-      resetLog();
-      bot(OPENING);
-      startBranch(branch);
-    });
     summaryActions.appendChild(send);
-    summaryActions.appendChild(edit);
     send.focus();
   }
 
@@ -573,7 +786,7 @@
 
   function payload() {
     const a = state.answers;
-    const body = {
+    return {
       access_key: ACCESS_KEY,
       subject: subjectLine(),
       from_name: "avc5.com assistant",
@@ -588,18 +801,18 @@
       setting: a.setting || "",
       problem: a.problem || "",
       suburb: a.suburb || "",
+      details: a.details || "",
       preferred_time: a.when || "",
-      message: a.message || a.goal || a.problem || "",
+      message: a.message || a.details || a.goal || a.problem || "",
       page_url: location.href,
       replyto: a.email || ""
     };
-    return body;
   }
 
   function showError() {
     statusEl.hidden = false;
     statusEl.className = "avc5-status avc5-status-error";
-    statusEl.innerHTML = 'We could not send that. Retry, or use the <a href="contact.html#enquiry">Contact form</a>.';
+    statusEl.innerHTML = 'We could not send that. Retry, or use the <a href="' + pageHref("contact.html") + '#enquiry">Contact form</a>.';
     summaryActions.hidden = false;
     const retry = document.createElement("button");
     retry.type = "button";
@@ -664,23 +877,60 @@
     state.step = "success";
     clearUi();
     composer.hidden = true;
+    toolbar.hidden = true;
     statusEl.hidden = false;
     statusEl.className = "avc5-status avc5-status-success";
     statusEl.textContent = SUCCESS;
   }
 
+  function goBack() {
+    state.returnToSummary = false;
+    if (state.step === "goal" || state.step === "setting" || state.step === "message") {
+      renderRoute();
+      bot(OPENING);
+      return;
+    }
+    if (state.step === "company") renderGoal();
+    else if (state.step === "timeframe") askCompany();
+    else if (state.step === "contact" && (state.branch === "ai" || state.branch === "cloud")) askTimeframe();
+    else if (state.step === "problem") renderSetting();
+    else if (state.step === "suburb") askProblem();
+    else if (state.step === "details") askSuburb();
+    else if (state.step === "when") askDetails();
+    else if (state.step === "contact" && state.branch === "support") askWhen();
+    else if (state.step === "contact" && state.branch === "general") renderMessage();
+    else if (state.step === "summary") {
+      if (state.branch === "support") askSupportContact();
+      else if (state.branch === "general") askGeneralContact();
+      else askConsultContact();
+    }
+  }
+
   function handleTyped(text) {
     const value = (text || "").trim();
-    if (!value) return;
+    if (!value) {
+      if (state.step === "details") {
+        state.answers.details = "";
+        afterAnswer(askWhen);
+      }
+      return;
+    }
     user(value);
     input.value = "";
-    if (state.step === "route" || state.step === "clarify") {
+    if (state.step === "route") {
       const hit = classify(value);
       if (hit === "support") startBranch("support");
       else if (hit === "ai") startBranch("ai");
       else if (hit === "cloud") startBranch("cloud");
-      else if (hit === "performance") startBranch("cloud");
-      else askClarify();
+      else {
+        bot("I can help with a consulting project or tech support. Which is closer?");
+        chips([
+          { label: "AI or automation project", onClick: function () { user("AI or automation project"); startBranch("ai"); } },
+          { label: "Cloud & DevOps", onClick: function () { user("Cloud & DevOps"); startBranch("cloud"); } },
+          { label: "Computer or printer help", onClick: function () { user("Computer or printer help"); startBranch("support"); } },
+          { label: "Something else", onClick: function () { user("Something else"); startBranch("general"); } }
+        ]);
+      }
       return;
     }
     if (state.step === "goal") {
@@ -689,17 +939,22 @@
     }
     if (state.step === "company") {
       state.answers.company = value;
-      askTimeframe();
+      afterAnswer(askTimeframe);
       return;
     }
     if (state.step === "suburb") {
       state.answers.suburb = value;
-      askWhen();
+      afterAnswer(askDetails);
+      return;
+    }
+    if (state.step === "details") {
+      state.answers.details = value;
+      afterAnswer(askWhen);
       return;
     }
     if (state.step === "message") {
       state.answers.message = value;
-      askGeneralContact();
+      afterAnswer(askGeneralContact);
     }
   }
 
@@ -708,6 +963,7 @@
     handleTyped(input.value);
   });
   closeBtn.addEventListener("click", closeAssistant);
+  backBtn.addEventListener("click", goBack);
   launcher.addEventListener("click", function () {
     if (state.open) closeAssistant();
     else openAssistant({ hero: false });
@@ -720,7 +976,7 @@
     if (state.open) placePanel();
   });
   window.addEventListener("scroll", function () {
-    if (state.open && state.heroMode) placePanel();
+    if (state.open && (state.heroMode || state.docked)) placePanel();
   }, { passive: true });
 
   document.querySelectorAll("[data-assistant-open]").forEach(function (el) {
@@ -734,7 +990,8 @@
 
   window.AVC5_ASSISTANT = {
     open: function (branch) { openAssistant({ hero: false, branch: branch }); },
-    close: closeAssistant
+    close: closeAssistant,
+    classify: classify
   };
 
   function requestedBranch() {
@@ -745,6 +1002,34 @@
     if (open === "cloud") return "cloud";
     return "";
   }
+
+  function scheduleBlink() {
+    if (reduce) return;
+    const wait = 5000 + Math.random() * 2000;
+    window.setTimeout(function () {
+      if (!state.open) {
+        launcher.classList.add("is-blink");
+        window.setTimeout(function () { launcher.classList.remove("is-blink"); }, 140);
+      }
+      scheduleBlink();
+    }, wait);
+  }
+
+  function scheduleNudge() {
+    if (reduce || isHome()) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem(NUDGE_KEY) === "1"; } catch (e) {}
+    if (seen) return;
+    window.setTimeout(function () {
+      if (state.open) return;
+      try { sessionStorage.setItem(NUDGE_KEY, "1"); } catch (e) {}
+      launcher.classList.add("is-nudge");
+      window.setTimeout(function () { launcher.classList.remove("is-nudge"); }, 1600);
+    }, 8000);
+  }
+
+  scheduleBlink();
+  scheduleNudge();
 
   let autoStarted = false;
 
@@ -781,6 +1066,7 @@
             let seen = false;
             try { seen = sessionStorage.getItem(SESSION_KEY) === "1"; } catch (e) {}
             if (!seen) start();
+            else showLauncher();
           }
         }, 4200);
       }

@@ -41,6 +41,7 @@
   const accessField = form.querySelector("[name='access_key']");
   const subjectField = form.querySelector("[name='subject']");
   const nameField = form.querySelector("#full-name");
+  const interestField = form.querySelector("#interest");
   const statusEl = document.querySelector("#form-status");
   const submitBtn = form.querySelector("[type='submit']");
   const submitLabel = submitBtn ? submitBtn.textContent : "Send enquiry";
@@ -49,17 +50,29 @@
     accessField.value = ACCESS_KEY;
   }
 
-  function enquirySubject(name) {
+  function interestTag(interest) {
+    const value = (interest || "").toLowerCase();
+    if (!value || value === "other") return "[General]";
+    if (/tech support|computer|laptop|printer|scanner|wi-fi|wifi|network|backup|email|account/.test(value)) {
+      return "[Tech support]";
+    }
+    return "[AI consult]";
+  }
+
+  function enquirySubject(name, interest) {
     const who = (name || "").trim() || "website visitor";
-    return "New avc5.com enquiry from " + who;
+    return interestTag(interest) + " New avc5.com enquiry from " + who;
   }
 
   function syncSubject() {
-    if (subjectField) subjectField.value = enquirySubject(nameField ? nameField.value : "");
+    if (subjectField) subjectField.value = enquirySubject(nameField ? nameField.value : "", interestField ? interestField.value : "");
   }
 
   if (nameField) {
     nameField.addEventListener("input", syncSubject);
+  }
+  if (interestField) {
+    interestField.addEventListener("change", syncSubject);
   }
   syncSubject();
 
@@ -186,12 +199,12 @@
   }
 
   const interestParam = new URLSearchParams(location.search).get("interest");
-  const interestField = form.querySelector("#interest");
   if (interestParam && interestField) {
     const match = Array.prototype.find.call(interestField.options, function (opt) {
       return opt.value === interestParam || opt.text === interestParam;
     });
     if (match) interestField.value = match.value || match.text;
+    syncSubject();
   }
 
   ["#full-name", "#email", "#phone", "#interest", "#message", "#consent"].forEach(function (selector) {
@@ -233,7 +246,7 @@
 
     const payload = {
       access_key: ACCESS_KEY,
-      subject: enquirySubject(nameField.value),
+      subject: enquirySubject(nameField.value, interestField ? interestField.value : ""),
       from_name: "avc5.com website",
       botcheck: false,
       name: form.querySelector("#full-name").value.trim(),
