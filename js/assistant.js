@@ -341,10 +341,10 @@
     state.step = "contact";
     clearUi();
     composer.hidden = true;
-    bot("Name and work email. Phone is optional.");
+    bot("Name and email. Phone is optional.");
     renderFields([
       { name: "name", label: "Name", type: "text", autocomplete: "name", required: true },
-      { name: "email", label: "Work email", type: "email", autocomplete: "email", required: true },
+      { name: "email", label: "Email", type: "email", autocomplete: "email", required: true },
       { name: "phone", label: "Phone (optional)", type: "tel", autocomplete: "tel", required: false }
     ], showSummary);
   }

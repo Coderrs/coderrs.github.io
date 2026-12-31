@@ -1,5 +1,7 @@
 (function () {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lowPower = window.innerWidth < 760 || ((navigator.hardwareConcurrency || 8) <= 4 && window.innerWidth < 980);
+  const frameMs = 1000 / 30;
   const canvases = document.querySelectorAll("canvas[data-ribbon]");
   if (!canvases.length) return;
 
@@ -91,6 +93,8 @@
     let running = true;
     let visible = true;
     let raf = 0;
+    let lastFrame = 0;
+    let started = false;
     const heroDrawMs = 2400;
     let heroDraw = mode === "hero" && !reduce ? 0 : 1;
     let heroReadySent = false;
@@ -252,9 +256,9 @@
     }
 
     function build() {
-      const mobile = w < 700;
+      const mobile = w < 700 || lowPower;
       sparks = [];
-      const sparkCount = mobile ? 18 : 36;
+      const sparkCount = mobile ? 10 : 36;
       for (let i = 0; i < sparkCount; i++) {
         sparks.push({
           t: Math.random(),
@@ -265,7 +269,7 @@
       }
       nodes = [];
       if (mode === "cinematic" || mode === "pillars" || mode === "banner") {
-        const nCount = mobile ? 54 : 110;
+        const nCount = mobile ? 28 : 110;
         for (let i = 0; i < nCount; i++) {
           nodes.push({
             x: Math.random() * w,
@@ -278,7 +282,7 @@
       }
       outflow = [];
       if (mode === "cinematic") {
-        const n = mobile ? 70 : 140;
+        const n = mobile ? 36 : 140;
         const tail = pathPoint(0.04);
         for (let i = 0; i < n; i++) {
           outflow.push({
@@ -368,9 +372,9 @@
     }
 
     function drawDotRibbon(elapsed, width, mask) {
-      const mobile = w < 700;
-      const strands = mode === "cinematic" ? (mobile ? 28 : 44) : mode === "hero" ? (mobile ? 26 : 40) : (mobile ? 18 : 30);
-      const steps = mode === "hero" ? (mobile ? 220 : 340) : (mobile ? 190 : 300);
+      const mobile = w < 700 || lowPower;
+      const strands = mode === "cinematic" ? (mobile ? 14 : 44) : mode === "hero" ? (mobile ? 14 : 40) : (mobile ? 10 : 30);
+      const steps = mode === "hero" ? (mobile ? 120 : 340) : (mobile ? 100 : 300);
       const flow = reduce ? 0 : elapsed * 0.035;
       ctx.save();
       ctx.globalCompositeOperation = "source-over";
@@ -587,6 +591,11 @@
 
     function draw(now) {
       if (!running || !visible) return;
+      if (!reduce && now - lastFrame < frameMs) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = now;
       const elapsed = (now - start) / 1000;
       if (mode === "hero" && !reduce) {
         heroDraw = Math.min(1, (now - start) / heroDrawMs);
@@ -662,7 +671,22 @@
       if (running) kick();
     });
 
-    kick();
+    function startWhenReady() {
+      if (started) return;
+      started = true;
+      start = performance.now();
+      kick();
+    }
+
+    if (reduce) {
+      startWhenReady();
+    } else if ("requestIdleCallback" in window) {
+      requestIdleCallback(startWhenReady, { timeout: 900 });
+    } else {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(startWhenReady);
+      });
+    }
   }
 
   canvases.forEach(setup);

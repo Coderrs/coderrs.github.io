@@ -104,7 +104,7 @@
   function validate() {
     const errors = [];
     const name = form.querySelector("#full-name");
-    const email = form.querySelector("#work-email");
+    const email = form.querySelector("#email");
     const phone = form.querySelector("#phone");
     const interest = form.querySelector("#interest");
     const message = form.querySelector("#message");
@@ -120,10 +120,10 @@
 
     const emailValue = email.value.trim();
     if (!emailValue) {
-      setFieldError(email, "Enter your work email.");
+      setFieldError(email, "Enter your email.");
       errors.push(email);
     } else if (!isEmail(emailValue)) {
-      setFieldError(email, "Enter a valid work email.");
+      setFieldError(email, "Enter a valid email.");
       errors.push(email);
     } else {
       setFieldError(email, "");
@@ -185,7 +185,16 @@
     submitBtn.textContent = isLoading ? "Sending…" : submitLabel;
   }
 
-  ["#full-name", "#work-email", "#phone", "#interest", "#message", "#consent"].forEach(function (selector) {
+  const interestParam = new URLSearchParams(location.search).get("interest");
+  const interestField = form.querySelector("#interest");
+  if (interestParam && interestField) {
+    const match = Array.prototype.find.call(interestField.options, function (opt) {
+      return opt.value === interestParam || opt.text === interestParam;
+    });
+    if (match) interestField.value = match.value || match.text;
+  }
+
+  ["#full-name", "#email", "#phone", "#interest", "#message", "#consent"].forEach(function (selector) {
     const input = form.querySelector(selector);
     if (!input) return;
     const eventName = input.tagName === "SELECT" || input.type === "checkbox" ? "change" : "input";
@@ -228,7 +237,7 @@
       from_name: "avc5.com website",
       botcheck: false,
       name: form.querySelector("#full-name").value.trim(),
-      email: form.querySelector("#work-email").value.trim(),
+      email: form.querySelector("#email").value.trim(),
       company: form.querySelector("#company").value.trim(),
       phone: form.querySelector("#phone").value.trim(),
       interest: form.querySelector("#interest").value,

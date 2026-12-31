@@ -145,10 +145,10 @@ a:hover { color: var(--gold-soft); }
   cursor: wait;
 }
 .btn-teal {
-  background: var(--teal);
+  background: #0C7476;
   color: var(--white);
 }
-.btn-teal:hover { background: #13a3a5; color: var(--white); }
+.btn-teal:hover { background: #0C7476; color: var(--white); filter: brightness(1.08); }
 .btn-ghost {
   background: transparent;
   color: var(--teal-bright);
@@ -478,6 +478,10 @@ h3 { font-size: 1.2rem; }
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+.legal-id { color: var(--muted); }
+.legal-id a { color: var(--gold-soft); text-decoration: underline; }
+.privacy-link { text-decoration: underline; }
+.card h2, .blog-card h2, .story h2 { font-size: 1.2rem; }
 .aussie-strip {
   background: linear-gradient(90deg, rgba(212, 167, 44, 0.08), rgba(15, 139, 141, 0.08));
   border-block: 1px solid rgba(212, 167, 44, 0.28);
