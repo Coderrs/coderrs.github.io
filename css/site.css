@@ -473,6 +473,34 @@ h3 { font-size: 1.2rem; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; }
 .site-footer li { margin: 8px 0; }
 .footer-brand p, .legal { color: var(--muted); }
+.aussie-line {
+  color: var(--gold-soft);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.aussie-strip {
+  background: linear-gradient(90deg, rgba(212, 167, 44, 0.08), rgba(15, 139, 141, 0.08));
+  border-block: 1px solid rgba(212, 167, 44, 0.28);
+}
+.aussie-strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 0;
+}
+.aussie-strip p {
+  margin: 0;
+  color: var(--gold-soft);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.southern-cross {
+  width: 32px;
+  height: 32px;
+  fill: var(--gold);
+  flex: 0 0 auto;
+}
 .legal {
   margin-top: 28px;
   padding-top: 16px;

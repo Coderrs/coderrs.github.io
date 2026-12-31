@@ -5,6 +5,21 @@
   const SUCCESS_MESSAGE = "Thanks, we'll be in touch within one business day";
   const ERROR_MESSAGE = "We could not send your enquiry. Please try again.";
 
+  function loadAssistant() {
+    if (document.querySelector("script[data-avc5-assistant]")) return;
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "css/assistant.css";
+    document.head.appendChild(css);
+    const script = document.createElement("script");
+    script.src = "js/assistant.js";
+    script.defer = true;
+    script.setAttribute("data-avc5-assistant", "1");
+    document.body.appendChild(script);
+  }
+
+  loadAssistant();
+
   const toggle = document.querySelector(".nav-toggle");
   const panel = document.querySelector(".mobile-panel");
   if (toggle && panel) {
