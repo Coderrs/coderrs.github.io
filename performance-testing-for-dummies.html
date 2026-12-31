@@ -1,26 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Performance testing for dummies | AVC5 Blog</title>
+  <title>Performance Testing for Dummies | AVC5 Blog</title>
   <meta name="description" content="A practical introduction to workload modelling, the Pareto principle and Little’s law for performance testing.">
   <link rel="canonical" href="https://avc5.com/performance-testing-for-dummies.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AVC5">
-  <meta property="og:title" content="Performance testing for dummies | AVC5 Blog">
+  <meta property="og:title" content="Performance Testing for Dummies | AVC5 Blog">
   <meta property="og:description" content="A practical introduction to workload modelling, the Pareto principle and Little’s law for performance testing.">
   <meta property="og:url" content="https://avc5.com/performance-testing-for-dummies.html">
   <meta property="og:image" content="https://avc5.com/assets/brand/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Performance testing for dummies | AVC5 Blog">
+  <meta name="twitter:title" content="Performance Testing for Dummies | AVC5 Blog">
   <meta name="twitter:description" content="A practical introduction to workload modelling, the Pareto principle and Little’s law for performance testing.">
   <meta name="twitter:image" content="https://avc5.com/assets/brand/og-image.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://avc5.com/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://avc5.com/blog.html"}, {"@type": "ListItem", "position": 3, "name": "Performance testing for dummies", "item": "https://avc5.com/performance-testing-for-dummies.html"}]}, {"@type": "Article", "headline": "Performance Testing for Dummies", "description": "A practical introduction to workload modelling, the Pareto principle and Little’s law for performance testing.", "author": {"@type": "Organization", "name": "AVC5 team"}, "publisher": {"@type": "Organization", "name": "AVC5", "logo": {"@type": "ImageObject", "url": "https://avc5.com/assets/brand/logo.svg"}}, "mainEntityOfPage": "https://avc5.com/performance-testing-for-dummies.html"}]}</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -58,7 +62,7 @@
       <div class="wrap prose">
         <p class="eyebrow">Blog</p>
         <h1>Performance testing for dummies</h1>
-        <p class="meta">Vijay Hatewar</p>
+        <p class="meta">AVC5 team</p>
         
         <p>Agile delivery changed when performance tests run. Waterfall left them to the end; continuous delivery asks for evidence before every release. The strategy still starts in the same place: a workload model.</p>
         <h2>What is the workload model?</h2>
@@ -77,7 +81,7 @@
         </table>
         <h2>Pareto and Little’s law</h2>
         <p>A widely used assumption is that 80 percent of business volume comes from 20 percent of transactions. The Pareto principle is the usual starting point for choosing what to script first.</p>
-        <p><img src="assets/blog/pareto-principle.jpg" alt="Chart illustrating the Pareto principle"></p>
+        <p><img src="assets/blog/pareto-principle.jpg" width="700" height="596" loading="lazy" alt="Chart illustrating the Pareto principle"></p>
         <p>Once critical transactions and peak volumes are known, pacing and think time come from Little’s law: L = λW. L is the number of users in the system, λ is arrival rate, and W is the time a user spends in the system.</p>
         <table>
           <thead><tr><th>Business process</th><th>Steps</th><th>Avg think time (s)</th><th>Total think time (W)</th><th>Total users (L)</th><th>Pacing (λ)</th></tr></thead>
@@ -94,6 +98,13 @@
         <p><a href="blog.html">← Back to blog</a></p>
       </div>
     </section>
+    <section class="cta-band">
+      <div class="wrap">
+        <h2>Need a performance review?</h2>
+        <p>Ask about load testing, or a home and small-office tech issue. We reply within one business day.</p>
+        <p><a class="btn btn-gold" href="contact.html?interest=Performance%20%26%20Reliability#enquiry">Send an enquiry</a></p>
+      </div>
+    </section>
   </main>
   <footer class="site-footer">
     <div class="wrap footer-grid">
@@ -104,6 +115,8 @@
         </a>
         <p>A. V. Consulting and Services Pty Ltd. AI architecture, cloud and DevOps for manufacturing and regulated enterprises.</p>
         <p>avc5.com · Sydney, Australia</p>
+        <p class="aussie-line">Aussie owned &amp; managed</p>
+        <p class="legal-id">A. V. Consulting and Services Pty Ltd<br><a href="https://abr.business.gov.au/ABN/View?abn=48638564388">ABN 48 638 564 388</a></p>
       </div>
       <div>
         <h2>Explore</h2>
@@ -114,6 +127,7 @@
           <li><a href="devops-platforms.html">DevOps &amp; Platforms</a></li>
           <li><a href="hybrid-cloud.html">Hybrid Cloud</a></li>
           <li><a href="performance-reliability.html">Performance &amp; Reliability</a></li>
+          <li><a href="tech-support.html">Tech Support</a></li>
         </ul>
       </div>
       <div>

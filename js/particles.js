@@ -1,5 +1,7 @@
 (function () {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lowPower = window.innerWidth < 760 || ((navigator.hardwareConcurrency || 8) <= 4 && window.innerWidth < 980);
+  const frameMs = 1000 / 30;
   const canvases = document.querySelectorAll("canvas[data-ribbon]");
   if (!canvases.length) return;
 
@@ -91,6 +93,12 @@
     let running = true;
     let visible = true;
     let raf = 0;
+    let lastFrame = 0;
+    let started = false;
+    const heroDrawMs = 2400;
+    let heroDraw = mode === "hero" && !reduce ? 0 : 1;
+    let heroReadySent = false;
+    let orbPulseUntil = 0;
 
     function pathPoint(t) {
       const i = clamp(t, 0, 1) * (lut.length - 1);
@@ -248,9 +256,9 @@
     }
 
     function build() {
-      const mobile = w < 700;
+      const mobile = w < 700 || lowPower;
       sparks = [];
-      const sparkCount = mobile ? 18 : 36;
+      const sparkCount = mobile ? 10 : 36;
       for (let i = 0; i < sparkCount; i++) {
         sparks.push({
           t: Math.random(),
@@ -261,7 +269,7 @@
       }
       nodes = [];
       if (mode === "cinematic" || mode === "pillars" || mode === "banner") {
-        const nCount = mobile ? 54 : 110;
+        const nCount = mobile ? 28 : 110;
         for (let i = 0; i < nCount; i++) {
           nodes.push({
             x: Math.random() * w,
@@ -274,7 +282,7 @@
       }
       outflow = [];
       if (mode === "cinematic") {
-        const n = mobile ? 70 : 140;
+        const n = mobile ? 36 : 140;
         const tail = pathPoint(0.04);
         for (let i = 0; i < n; i++) {
           outflow.push({
@@ -349,6 +357,7 @@
       ctx.beginPath();
       for (let i = 0; i < lut.length; i++) {
         const t = i / (lut.length - 1);
+        if (mode === "hero" && t > heroDraw) break;
         if (t < 0.05) continue;
         if (i === 0 || t < 0.06) ctx.moveTo(lut[i].x, lut[i].y);
         else ctx.lineTo(lut[i].x, lut[i].y);
@@ -363,9 +372,9 @@
     }
 
     function drawDotRibbon(elapsed, width, mask) {
-      const mobile = w < 700;
-      const strands = mode === "cinematic" ? (mobile ? 28 : 44) : mode === "hero" ? (mobile ? 26 : 40) : (mobile ? 18 : 30);
-      const steps = mode === "hero" ? (mobile ? 220 : 340) : (mobile ? 190 : 300);
+      const mobile = w < 700 || lowPower;
+      const strands = mode === "cinematic" ? (mobile ? 14 : 44) : mode === "hero" ? (mobile ? 14 : 40) : (mobile ? 10 : 30);
+      const steps = mode === "hero" ? (mobile ? 120 : 340) : (mobile ? 100 : 300);
       const flow = reduce ? 0 : elapsed * 0.035;
       ctx.save();
       ctx.globalCompositeOperation = "source-over";
@@ -375,6 +384,7 @@
         for (let i = 0; i < steps; i++) {
           const seed = s * 97 + i * 13;
           let t = (i / steps + flow + hash(seed) * 0.01) % 1;
+          if (mode === "hero" && t > heroDraw) continue;
           if (mode === "hero" && t < 0.07 && hash(seed + 3) > t / 0.07) continue;
           const pt = pathPoint(t);
           const scatter = mode === "hero" && t < 0.16 ? (0.16 - t) * 18 : 0;
@@ -404,11 +414,14 @@
           const i0 = Math.floor((c / chunks) * (lut.length - 1));
           const i1 = Math.floor(((c + 1) / chunks) * (lut.length - 1));
           const tMid = (c + 0.5) / chunks;
+          if (mode === "hero" && tMid > heroDraw) continue;
           const warm = tMid > 0.7 ? 1 : 0.82;
           ctx.strokeStyle = rgba(212, 167, 44, (0.55 + tMid * 0.4) * warm);
           ctx.lineWidth = 1.15;
           ctx.beginPath();
           for (let i = i0; i <= i1; i++) {
+            const tLine = i / (lut.length - 1);
+            if (mode === "hero" && tLine > heroDraw) break;
             if (i === i0) ctx.moveTo(lut[i].x, lut[i].y);
             else ctx.lineTo(lut[i].x, lut[i].y);
           }
@@ -424,6 +437,7 @@
       ctx.globalCompositeOperation = "source-over";
       sparks.forEach(function (p) {
         const t = reduce ? p.t : (p.t + elapsed * p.sp) % 1;
+        if (mode === "hero" && t > heroDraw) return;
         const pt = pathPoint(t);
         const x = pt.x + pt.nx * p.o;
         const y = pt.y + pt.ny * p.o;
@@ -434,10 +448,18 @@
       ctx.restore();
     }
 
-    function drawOrb() {
+    function drawOrb(now) {
+      if (mode === "hero" && heroDraw < 0.96) return;
       const head = pathPoint(1);
-      const radius = mode === "hero" ? (w < 700 ? 15 : 20) : mode === "cinematic" ? (w < 700 ? 16 : 22) : 14;
+      const base = mode === "hero" ? (w < 700 ? 15 : 20) : mode === "cinematic" ? (w < 700 ? 16 : 22) : 14;
+      let pulse = 1;
+      if (mode === "hero" && orbPulseUntil && now < orbPulseUntil && !reduce) {
+        pulse = 1 + 0.18 * Math.sin(((orbPulseUntil - now) / 700) * Math.PI * 4);
+      }
+      const radius = base * pulse;
+      const appear = mode === "hero" ? Math.min(1, (heroDraw - 0.96) / 0.04) : 1;
       ctx.save();
+      ctx.globalAlpha = appear;
       ctx.globalCompositeOperation = "lighter";
       const halo = ctx.createRadialGradient(head.x, head.y, radius * 0.15, head.x, head.y, radius * 2.8);
       halo.addColorStop(0, "rgba(232, 176, 48, 0.72)");
@@ -451,6 +473,7 @@
       ctx.restore();
 
       ctx.save();
+      ctx.globalAlpha = appear;
       ctx.globalCompositeOperation = "source-over";
       ctx.strokeStyle = "#E0B03A";
       ctx.lineWidth = 2.4;
@@ -466,6 +489,30 @@
       ctx.arc(head.x, head.y, radius * 0.7, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    function orbClientPoint() {
+      const head = pathPoint(1);
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: rect.left + head.x,
+        y: rect.top + head.y,
+        radius: mode === "hero" ? (w < 700 ? 15 : 20) : 16
+      };
+    }
+
+    function announceHeroReady() {
+      if (mode !== "hero" || heroReadySent) return;
+      heroReadySent = true;
+      const detail = { getOrb: orbClientPoint };
+      window.AVC5_HERO = window.AVC5_HERO || {};
+      window.AVC5_HERO.getOrb = orbClientPoint;
+      window.AVC5_HERO.ready = true;
+      window.AVC5_HERO.pulse = function () {
+        orbPulseUntil = performance.now() + 900;
+        kick();
+      };
+      document.dispatchEvent(new CustomEvent("avc5:hero-ribbon-ready", { detail: detail }));
     }
 
     function streamPoint(stream, t) {
@@ -544,7 +591,15 @@
 
     function draw(now) {
       if (!running || !visible) return;
+      if (!reduce && now - lastFrame < frameMs) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = now;
       const elapsed = (now - start) / 1000;
+      if (mode === "hero" && !reduce) {
+        heroDraw = Math.min(1, (now - start) / heroDrawMs);
+      }
       const width = ribbonWidth();
       const mask = headingMask();
       ctx.clearRect(0, 0, w, h);
@@ -565,13 +620,15 @@
       if (mode === "pillars") ctx.restore();
       drawStreams(elapsed, mask);
       drawOutflow(elapsed);
-      drawOrb();
+      drawOrb(now);
+      if (mode === "hero" && heroDraw >= 1) announceHeroReady();
 
       if (!reduce) raf = requestAnimationFrame(draw);
     }
 
     function kick() {
       if (reduce) {
+        heroDraw = 1;
         draw(performance.now());
         return;
       }
@@ -579,6 +636,16 @@
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(draw);
       }
+    }
+
+    if (mode === "hero") {
+      window.AVC5_HERO = window.AVC5_HERO || {};
+      window.AVC5_HERO.getOrb = orbClientPoint;
+      window.AVC5_HERO.ready = false;
+      window.AVC5_HERO.pulse = function () {
+        orbPulseUntil = performance.now() + 900;
+        kick();
+      };
     }
 
     resize();
@@ -604,7 +671,22 @@
       if (running) kick();
     });
 
-    kick();
+    function startWhenReady() {
+      if (started) return;
+      started = true;
+      start = performance.now();
+      kick();
+    }
+
+    if (reduce) {
+      startWhenReady();
+    } else if ("requestIdleCallback" in window) {
+      requestIdleCallback(startWhenReady, { timeout: 900 });
+    } else {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(startWhenReady);
+      });
+    }
   }
 
   canvases.forEach(setup);

@@ -1,0 +1,21 @@
+{
+  "name": "AVC5",
+  "short_name": "AVC5",
+  "description": "Australian-owned AI consulting and tech support in Sydney.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0B1F3A",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    {
+      "src": "/assets/brand/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
