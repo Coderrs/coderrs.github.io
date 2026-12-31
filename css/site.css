@@ -110,7 +110,7 @@ a:hover { color: var(--gold-soft); }
 .nav-desktop {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 16px;
   margin-left: auto;
 }
 .nav-desktop a {
@@ -240,6 +240,12 @@ h3 { font-size: 1.2rem; }
   margin: 0 0 28px;
 }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-support {
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+}
+.hero-support a { color: var(--muted); }
+.hero-support a:hover { color: var(--gold-soft); }
 .hero-canvas {
   position: absolute;
   inset: 0;
@@ -455,7 +461,7 @@ h3 { font-size: 1.2rem; }
 
 .site-footer {
   background: #061221;
-  padding: 48px 0 24px;
+  padding: 48px 0 112px;
   border-top: 1px solid rgba(255,255,255,0.06);
 }
 .footer-grid {
@@ -537,6 +543,10 @@ h3 { font-size: 1.2rem; }
   height: 100%;
 }
 .banner-copy { padding-top: 210px; }
+.banner-copy h1 {
+  max-width: 18ch;
+  margin-inline: auto;
+}
 
 .prose { max-width: 760px; }
 .prose p, .prose li { color: #d5e1ec; }
@@ -578,10 +588,20 @@ h3 { font-size: 1.2rem; }
   gap: 14px;
   max-width: 560px;
 }
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
 .form .field { display: grid; gap: 6px; }
 .form label { font-weight: 600; }
 .form .req { color: var(--gold-soft); }
 .form .optional { color: var(--muted); font-weight: 500; }
+.form input::placeholder,
+.form textarea::placeholder {
+  color: #C9D7E6;
+  opacity: 1;
+}
 .form input, .form textarea, .form select {
   width: 100%;
   background: #071628;
@@ -692,10 +712,22 @@ h3 { font-size: 1.2rem; }
   .cinematic { min-height: calc(100vh - var(--header-h)); }
 }
 
+@media (max-width: 1400px) {
+  .banner-copy {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .banner-copy h1 {
+    font-size: clamp(1.55rem, 2.7vw, 2.4rem);
+    max-width: 16ch;
+  }
+}
+
 @media (max-width: 640px) {
   .wrap { width: min(var(--max), calc(100% - 28px)); }
   .pillar-grid, .stats { grid-template-columns: 1fr; }
   .hero-actions .btn { width: 100%; }
+  .form-row { grid-template-columns: 1fr; }
   h1 { font-size: 2.15rem; }
   .hero-visual { min-height: 400px; }
   .cinematic { min-height: calc(100vh - var(--header-h)); }
